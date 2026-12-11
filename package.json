@@ -1,6 +1,6 @@
 {
   "name": "dsh-tela-minimaxh3-ctrl",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MiniMax-H3 / tela 本地推理引擎工作台：一个启动按钮把参数分成「启动前写死」与「启动后随请求可调」两组，引擎、权重的下载与体检也在同一面板里。· TELA workbench for the sfumato-ai/tela engine: launch-time flags above the start button, per-request knobs below it, plus engine/weight install and an environment check.",
   "type": "module",
   "main": "./index.js",
