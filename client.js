@@ -171,7 +171,16 @@ window.__ModuleLoader__.load({
     };
 
     const S = {
-      panel: { padding: '20px 24px 40px', background: C.bgBase, color: C.label, minHeight: '100%', fontFamily: 'inherit', fontSize: 13 },
+      // 宿主的面板槽位是 `display:flex; flex-direction:column; min-height:0`
+      // 的定高容器，外层 frame 还带 `overflow:hidden`。之前这里用 minHeight:'100%'
+      // 撑不开高度，内容一超高就被直接裁掉——既没有滚动条、滚轮也滚不动，
+      // 屏幕外的启动参数根本够不着。必须显式 height:100% + minHeight:0 +
+      // overflowY:auto，让滚动发生在面板内部。
+      panel: {
+        padding: '20px 24px 40px', background: C.bgBase, color: C.label, fontFamily: 'inherit', fontSize: 13,
+        height: '100%', minHeight: 0, flex: '1 1 auto', overflowY: 'auto', overflowX: 'hidden',
+        boxSizing: 'border-box',
+      },
       h1: { fontSize: 19, fontWeight: 650, margin: '0 0 4px' },
       sub: { color: C.label2, fontSize: 12.5, margin: '0 0 16px', lineHeight: 1.6 },
       tabs: { display: 'flex', gap: 4, borderBottom: `1px solid ${C.border}`, marginBottom: 18, flexWrap: 'wrap' },
@@ -545,10 +554,20 @@ window.__ModuleLoader__.load({
      * of the workbench and as the whole Weights tab, hence `showDirFields`:
      * the workbench already prints the roots in a compact row above.
      */
+    /**
+     * A weight entry is satisfied when the file itself is present, or — for
+     * entries in an alternative `group` (the three DiT checkpoints are one
+     * requirement, not three) — when some sibling in the group is present.
+     * Without this the panel would ask for two more 11 GB downloads on a
+     * machine that can already generate.
+     */
+    function sat(w) { return w.group ? Boolean(w.groupSatisfied) : Boolean(w.present); }
+    function missingRequiredOf(items) { return items.filter((w) => w.required && !sat(w)); }
+
     function WeightsCard({ t, weights, settings, onSettings, onDownload, transfers, busy, compact }) {
       const [picked, setPicked] = useState([]);
       const items = weights?.weights ?? [];
-      const missingRequired = items.filter((w) => w.required && !w.present);
+      const missingRequired = missingRequiredOf(items);
       const toggle = (id) => setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
       return h('div', { style: S.card },
@@ -598,10 +617,16 @@ window.__ModuleLoader__.load({
                 onChange: () => toggle(w.id),
               }) : null),
             h('td', { style: S.td },
-              h('div', { style: { fontWeight: 550 } }, w.label, w.required ? h('span', { style: { color: C.label3, fontSize: 10.5, marginLeft: 6 } }, '必需') : null),
-              h('div', { style: { fontFamily: C.mono, fontSize: 10.5, color: C.label3, marginTop: 2, wordBreak: 'break-all' } }, `${w.dir}/${String(w.path).split('/').pop()}`)),
+              h('div', { style: { fontWeight: 550 } }, w.label,
+                w.required ? h('span', { style: { color: C.label3, fontSize: 10.5, marginLeft: 6 } }, w.required && w.group && !w.present ? '必需（同类择一）' : '必需') : null),
+              h('div', { style: { fontFamily: C.mono, fontSize: 10.5, color: C.label3, marginTop: 2, wordBreak: 'break-all' } },
+                w.foundName ? `已用：${w.dir}/${w.foundName}` : `${w.dir}/${String(w.path).split('/').pop()}`)),
             h('td', { style: { ...S.td, fontFamily: C.mono, fontSize: 11.5 } }, fmtGB(w.sizeGb)),
-            h('td', { style: S.td }, h(Badge, { tone: w.present ? 'ok' : 'warn' }, w.present ? '就位' : '缺失')),
+            h('td', { style: S.td }, w.present
+              ? h(Badge, { tone: 'ok' }, '就位')
+              : (w.group && w.groupSatisfied
+                ? h(Badge, { tone: 'idle' }, '同类已就位')
+                : h(Badge, { tone: 'warn' }, '缺失'))),
             h('td', { style: { ...S.td, fontSize: 11.5, color: C.label2, lineHeight: 1.55 } }, w.note))))),
         h(Transfers, { transfers }));
     }
@@ -724,7 +749,7 @@ window.__ModuleLoader__.load({
     function WeightTable({ t, weights, busy, onDownload, onRefreshWeights }) {
       const [picked, setPicked] = useState([]);
       const items = weights?.weights ?? [];
-      const missingRequired = items.filter((w) => w.required && !w.present);
+      const missingRequired = missingRequiredOf(items);
       const toggle = (id) => setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
       return h('div', null,
         h(Row, { style: { marginBottom: 8 } },
@@ -748,16 +773,19 @@ window.__ModuleLoader__.load({
             h('th', { style: S.th }, '说明'))),
           h('tbody', null, items.map((w) => h('tr', { key: w.id },
             h('td', { style: S.td },
-              !w.present ? h('input', {
+              !sat(w) ? h('input', {
                 type: 'checkbox', checked: picked.includes(w.id), ...focusable,
                 onChange: () => toggle(w.id),
               }) : null),
             h('td', { style: S.td },
               h('div', { style: { fontWeight: 550 } }, w.label, w.required
-                ? h('span', { style: { color: C.label3, fontSize: 10.5, marginLeft: 6 } }, '必需') : null),
-              h('div', { style: { fontFamily: C.mono, fontSize: 10.5, color: C.label3, marginTop: 2, wordBreak: 'break-all' } }, `${w.dir}/${String(w.path).split('/').pop()}`)),
+                ? h('span', { style: { color: C.label3, fontSize: 10.5, marginLeft: 6 } }, w.group && !w.present ? '必需（同类择一）' : '必需') : null),
+              h('div', { style: { fontFamily: C.mono, fontSize: 10.5, color: C.label3, marginTop: 2, wordBreak: 'break-all' } },
+                w.foundName ? `已用：${w.dir}/${w.foundName}` : `${w.dir}/${String(w.path).split('/').pop()}`)),
             h('td', { style: { ...S.td, fontFamily: C.mono, fontSize: 11.5 } }, fmtGB(w.sizeGb)),
-            h('td', { style: S.td }, h(Badge, { tone: w.present ? 'ok' : 'warn' }, w.present ? '就位' : '缺失')),
+            h('td', { style: S.td }, w.present
+              ? h(Badge, { tone: 'ok' }, '就位')
+              : (w.group && w.groupSatisfied ? h(Badge, { tone: 'idle' }, '同类已就位') : h(Badge, { tone: 'warn' }, '缺失'))),
             h('td', { style: { ...S.td, fontSize: 11.5, color: C.label2, lineHeight: 1.55 } }, w.note))))));
     }
 

@@ -140,4 +140,20 @@ assert.ok(promptIdx < refsIdx, 'prompt must precede reference media');
 
 console.log('OK  order: StepEnvironment > LaunchSection > StartBar > RenderSection > prompt > refs');
 console.log(`OK  components resolved: ${names.join(' > ')}`);
+
+/* ------------------------------------------------ the panel must self-scroll */
+// 宿主槽位是定高 flex 容器 + overflow:hidden。面板根节点若只用 minHeight:'100%'，
+// 内容超高就被裁掉、滚轮也没反应（用户实测：屏幕外的启动参数够不着）。
+// 这里锁死根节点的滚动契约，代码改回去测试就会红。
+const root = state;
+const style = root?.props?.style ?? {};
+assert.equal(style.overflowY, 'auto', 'panel root must be the scroll container (overflowY:auto)');
+assert.equal(style.height, '100%', 'panel root must claim the full slot height');
+assert.equal(style.minHeight, 0, 'panel root needs minHeight:0 or flex refuses to shrink it');
+assert.ok(
+  style.overflowX === 'hidden',
+  'panel root should not scroll sideways; wide tables would push the layout around',
+);
+
 console.log(`OK  tree nodes: ${(() => { let n = 0; walk(state, () => { n += 1; }); return n; })()}`);
+console.log('OK  panel root scrolls itself (height:100% + minHeight:0 + overflowY:auto)');

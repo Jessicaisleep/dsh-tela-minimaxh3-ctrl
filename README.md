@@ -133,11 +133,11 @@ dsh plugin add dsh-tela-minimaxh3-ctrl
 | 文本编码器量化 | `--quant text=` | `auto` 按显卡挑（非 Blackwell → `w4a8`） |
 | LoRA 列表 | `--lora` | `file[:strength[:fold\|branch\|ref]]`，一行一个 |
 | 显存预算 | `--vram-budget` | `auto` / `3gb`～`16gb`，超出流式到内存 |
-| 显存硬上限 | `--gpu-limit` | 直接写 MiB，与上一项取更严的 |
-| Spark 稀疏注意力 | `--spark` | 长序列提速（实际上限 4.19M 行，README 写的 197k 已过时） |
-| 步间缓存 | `--step-cache` | 步数多时快，会轻微改变画面 |
-| 参考编码缓存 | `--ref-cache` | 反复用同一组参考素材时省时间 |
-| CUDA Graph | `--cuda-graph` | 首次慢（要捕获），之后稳定提速 |
+| 显存硬上限 | `--gpu-limit` | **百分比** `10`～`100`（可带 `%`），`off`/`auto` 等价 100。不是 MiB 数字，填 `8000` 会被引擎拒绝；与上一项取更严的 |
+| Spark 稀疏注意力 | `--spark` | `on`/`off`。长序列提速（实际上限 4.19M 行，README 写的 197k 已过时） |
+| 步间缓存 | `--step-cache` | **六选一枚举**：`off` / `reuse` / `tea` / `taylor` / `reuse+tea` / `reuse+taylor`。不是开关，写 `on` 会让 `tela serve` 直接退出 |
+| 参考编码缓存 | `--ref-cache` | `off` / `on`（=`dna`）/ `auto`；引擎还认 `dna:0,3` 这类步号写法 |
+| CUDA Graph | `--cuda-graph` | `off` / `on` / `auto`。首次慢（要捕获），之后稳定提速 |
 | 输出 CRF | `--crf` | H.264 质量，16 默认，越小越好 |
 | 像素格式 | `--pix-fmt` | `yuv420p` 兼容最好 / `yuv444p` 保留色度 |
 | API Key | `--api-key` | 给 `/v1/*` 加 Bearer；只在本机跑一般不需要 |

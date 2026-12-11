@@ -133,11 +133,11 @@ Fill the prompt in ⑤ and reference material in ⑥ (one absolute path per line
 | Text encoder quant | `--quant text=` | `auto` picks by GPU (non-Blackwell → `w4a8`) |
 | LoRA list | `--lora` | `file[:strength[:fold\|branch\|ref]]`, one per line |
 | VRAM budget | `--vram-budget` | `auto` / `3gb`–`16gb`; the excess streams to RAM |
-| VRAM hard limit | `--gpu-limit` | Raw MiB; the stricter of the two wins |
-| Spark sparse attention | `--spark` | Faster on long sequences (real cap is 4.19M rows; the README's 197k is stale) |
-| Step cache | `--step-cache` | Faster with many steps, slightly changes the image |
-| Reference cache | `--ref-cache` | Saves time when reusing the same references |
-| CUDA Graph | `--cuda-graph` | First render slower (capture), then consistently faster |
+| VRAM hard limit | `--gpu-limit` | **Percentage** `10`–`100` (optionally suffixed `%`); `off`/`auto` mean 100. Not MiB — `8000` is rejected. The stricter of the two wins |
+| Spark sparse attention | `--spark` | `on`/`off`. Faster on long sequences (real cap is 4.19M rows; the README's 197k is stale) |
+| Step cache | `--step-cache` | **Six-value enum**: `off` / `reuse` / `tea` / `taylor` / `reuse+tea` / `reuse+taylor`. Not a toggle — `on` makes `tela serve` exit immediately |
+| Reference cache | `--ref-cache` | `off` / `on` (=`dna`) / `auto`; the engine also accepts step lists like `dna:0,3` |
+| CUDA Graph | `--cuda-graph` | `off` / `on` / `auto`. First render slower (capture), then consistently faster |
 | Output CRF | `--crf` | H.264 quality, 16 default, lower is better |
 | Pixel format | `--pix-fmt` | `yuv420p` most compatible / `yuv444p` keeps chroma detail |
 | API key | `--api-key` | Adds Bearer auth to `/v1/*`; unnecessary on loopback |

@@ -8,7 +8,9 @@
  *      the engine expects — including the "leave it out" branch, which is easy
  *      to break and impossible to notice in the UI,
  *   3. settings merge replaces the top level but merges `launch` / `render`
- *      one level deep, so a partial patch never wipes a sibling field,
+ *      one level deep, so a partial patch never wipes a sibling field — and
+ *      `reconcile` then drops keys the catalogue no longer has instead of
+ *      forwarding a value the engine would reject,
  *   4. every lib module imports standalone (no accidental DSH-only import),
  *   5. the client half registers both halves it promises (main slot + locale).
  */
@@ -125,14 +127,14 @@ check('launchArgs emits flags in a stable order and skips empties', () => {
   const args = schema.launchArgs({
     port: 8765, checkpoint: '', quantDit: 'int4', quantVaeVideoDec: '', quantText: 'auto',
     loras: ['', 'pika.safetensors:0.8:branch'], vramBudget: '', gpuLimit: '', spark: '',
-    stepCache: 'on', refCache: '', cudaGraph: 'off', crf: 16, pixFmt: 'yuv420p', apiKey: '',
+    stepCache: 'reuse+tea', refCache: '', cudaGraph: 'off', crf: 16, pixFmt: 'yuv420p', apiKey: '',
   });
   assert.deepEqual(args, [
     '--port', '8765',
     '--quant', 'dit=int4',
     '--quant', 'text=auto',
     '--lora', 'pika.safetensors:0.8:branch',
-    '--step-cache', 'on',
+    '--step-cache', 'reuse+tea',
     '--cuda-graph', 'off',
     '--crf', '16',
     '--pix-fmt', 'yuv420p',
@@ -143,9 +145,45 @@ check('launchArgs drops every optional field when unset', () => {
   assert.deepEqual(schema.launchArgs({ port: 9000 }), ['--port', '9000']);
 });
 
-check('launchArgs only forwards boolean flags set to on/off', () => {
-  const args = schema.launchArgs({ spark: true, stepCache: false, refCache: 'auto' });
-  assert.deepEqual(args, [], `booleans leaked through: ${JSON.stringify(args)}`);
+check('launchArgs forwards enum text flags verbatim (not just on/off)', () => {
+  const args = schema.launchArgs({ spark: 'on', stepCache: 'reuse+taylor', refCache: 'dna', cudaGraph: 'auto' });
+  assert.deepEqual(args, [
+    '--spark', 'on',
+    '--step-cache', 'reuse+taylor',
+    '--ref-cache', 'dna',
+    '--cuda-graph', 'auto',
+  ], `enum values were dropped: ${JSON.stringify(args)}`);
+});
+
+check('launchArgs normalises legacy booleans and skips empty strings', () => {
+  const args = schema.launchArgs({ spark: true, stepCache: false, refCache: '', cudaGraph: '   ' });
+  assert.deepEqual(args, ['--spark', 'on', '--step-cache', 'off'], `bad normalisation: ${JSON.stringify(args)}`);
+});
+
+check('every step-cache option the catalogue offers is one the engine accepts', () => {
+  // 引擎侧白名单见 native/src/plan/make.cpp 的 step-cache 分支；
+  // 曾经把 stepCache 当布尔下发 'on'，导致 tela serve 直接 exit 1。
+  const engineValues = new Set(['off', 'reuse', 'tea', 'taylor', 'reuse+tea', 'reuse+taylor']);
+  const spec = schema.LAUNCH_PARAMS.find((p) => p.key === 'stepCache');
+  assert.ok(spec, 'stepCache spec disappeared');
+  for (const v of spec.options) {
+    if (v === '') continue;
+    assert.ok(engineValues.has(v), `stepCache option ${JSON.stringify(v)} is not an engine value`);
+  }
+  for (const v of engineValues) {
+    assert.ok(spec.options.includes(v), `engine value ${v} is missing from the stepCache picker`);
+  }
+});
+
+check('cuda-graph and ref-cache pickers stay inside the engine value sets', () => {
+  const cuda = schema.LAUNCH_PARAMS.find((p) => p.key === 'cudaGraph');
+  const ref = schema.LAUNCH_PARAMS.find((p) => p.key === 'refCache');
+  for (const v of cuda.options) {
+    if (v !== '') assert.ok(['off', 'on', 'auto'].includes(v), `cudaGraph option ${v} rejected by engine`);
+  }
+  for (const v of ref.options) {
+    if (v !== '') assert.ok(['off', 'on', 'auto', 'dna'].includes(v), `refCache option ${v} rejected by engine`);
+  }
 });
 
 check('videoBody fills the required fields and omits zero steps/cfg', () => {
@@ -207,6 +245,34 @@ check('mergeSettings survives junk input', () => {
   for (const junk of [undefined, null, 42, 'nope', []]) {
     const merged = store.mergeSettings(store.DEFAULT_SETTINGS, junk);
     assert.deepEqual(merged, store.DEFAULT_SETTINGS, `junk ${JSON.stringify(junk)} corrupted settings`);
+  }
+});
+
+check('reconcile drops keys the catalogue no longer has', () => {
+  const out = store.reconcile({ port: 8765, goneKey: 'x' }, schema.LAUNCH_PARAMS);
+  assert.ok(!('goneKey' in out), 'a removed parameter survived into the settings');
+  assert.equal(out.port, 8765);
+});
+
+check('reconcile rewrites legacy booleans and off-catalogue selects', () => {
+  const out = store.reconcile({ spark: true, stepCache: false, quantDit: 'int4' }, schema.LAUNCH_PARAMS);
+  assert.equal(out.spark, 'on', 'true was not mapped onto the on/off flag it replaced');
+  assert.equal(out.stepCache, 'off');
+  assert.equal(out.quantDit, '', 'int4 is not a DiT format; it must fall back to auto');
+});
+
+check('reconcile leaves free selects alone', () => {
+  // checkpoint is filled by the runtime probe, size accepts non-preset values.
+  const out = store.reconcile({ checkpoint: 'x_int4.safetensors' }, schema.LAUNCH_PARAMS);
+  assert.equal(out.checkpoint, 'x_int4.safetensors', 'a runtime-populated select was reset');
+  const r = store.reconcile({ size: '768x448' }, schema.RENDER_PARAMS);
+  assert.equal(r.size, '768x448', 'a valid custom resolution was reset to the default');
+});
+
+check('reconcile keeps every catalogue key populated', () => {
+  const out = store.reconcile({}, schema.LAUNCH_PARAMS);
+  for (const spec of schema.LAUNCH_PARAMS) {
+    assert.ok(spec.key in out, `reconcile dropped ${spec.key} entirely`);
   }
 });
 
