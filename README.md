@@ -166,6 +166,49 @@ dsh plugin add dsh-tela-minimaxh3-ctrl
 
 ---
 
+## 独立网页版（不启动 DSH 也能用）
+
+整个面板还有一个不依赖 DSH 的版本，在 `standalone/` 目录里。**这个目录是自包含的**——没有 DSH 的电脑上，把这一个文件夹复制过去就能用：
+
+```
+standalone/
+  start.bat      双击入口（自动找 node，然后拉起服务并开浏览器）
+  server.mjs     把同一份路由表挂到裸 node:http 上
+  index.html     页面骨架
+  app.js         全部前端逻辑（零依赖、无构建步骤）
+  app.css        独立配色，不引用 DSH 的主题变量
+  icon.svg       页面图标
+  lib/           后端模块的副本（schema / routes / store / runtime / probe / download / server）
+  runtime/       可选：放一个便携版 node.exe 进去，没有 Node 的机器也能跑
+  data/          首次启动自动创建：设置、任务历史、输出、上传缓存
+```
+
+**怎么用**：双击 `standalone\start.bat`，浏览器会自己打开 `http://127.0.0.1:8770/`。
+这个黑窗口就是工作台本体，关掉它等于关掉工作台（引擎会先被停掉）。
+
+也可以手动起，参数更灵活：
+
+```
+node standalone/server.mjs                 # 默认 8770，自动开浏览器
+node standalone/server.mjs --port 8771     # 换端口
+node standalone/server.mjs --no-open       # 不自动开浏览器
+node standalone/server.mjs --host 0.0.0.0  # 暴露到局域网（默认只绑回环）
+node standalone/server.mjs --data-dir D:\tela-data
+```
+
+**它和插件版是什么关系**：页面长相、分区、参数、描述文字完全一致，因为两边读的是同一份后端代码（`standalone/lib/` 就是插件 `lib/` 的副本，随插件一起更新）：
+
+- 参数清单 → `lib/schema.js`（同一份 schema 驱动两套界面，不重复定义）
+- 接口路由 → `lib/routes.js`（`server.mjs` 只做一件事：把 `mountTelaRoutes()` 挂到裸 HTTP 上）
+- 设置、任务、引擎进程 → `lib/store.js` / `lib/runtime.js`
+- 页面与接口同源，因此不放宽任何一条同源校验；`Origin` 不匹配的写请求照样 403
+
+**数据放哪**：独立版默认写在自己文件夹下的 `data\`，和 DSH 插件的设置**互不影响**（这样复制走一份不会跟本机的插件抢配置）。想共用就在两边都加 `--data-dir` 指到同一个目录。
+
+**要什么前提**：一个 node 运行时。`start.bat` 依次找：`runtime\node.exe`（便携版，随文件夹走）→ PATH 里的 node → DSH 自带的 node。前两个都不在时，把任意一份 Node.js 18+ 的 `node.exe` 丢进 `runtime\` 即可。不需要 Python、不需要装任何 Node 包、不需要构建。
+
+---
+
 ## 模型工具（不开浏览器也能用）
 
 同一批动作全有 `tela_*` 工具：
@@ -206,7 +249,7 @@ tela_env → tela_download_weights(ids=[...]) → tela_transfers → tela_start 
 | 引擎本体 | 你指定的 `engineDir`（默认建议 `D:\ComfyUI\tela-work\pack`） |
 | 权重 | 你指定的 `modelsDir` + 可选的 ComfyUI 模型根 |
 
-`DSH_HOME` 未设时回落到 `%USERPROFILE%\.dsh`。
+`DSH_HOME` 未设时回落到 `%USERPROFILE%\.dsh`。网页版（`standalone/server.mjs`）与插件版默认读写同一个目录，可用 `--data-dir` 指到别处。
 
 ---
 

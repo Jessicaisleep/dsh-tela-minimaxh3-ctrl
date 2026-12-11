@@ -1,7 +1,7 @@
 {
   "name": "dsh-tela-minimaxh3-ctrl",
-  "version": "0.1.2",
-  "description": "MiniMax-H3 / tela 本地推理引擎工作台：一个启动按钮把参数分成「启动前写死」与「启动后随请求可调」两组，引擎、权重的下载与体检也在同一面板里。· TELA workbench for the sfumato-ai/tela engine: launch-time flags above the start button, per-request knobs below it, plus engine/weight install and an environment check.",
+  "version": "0.1.3",
+  "description": "MiniMax-H3 / tela 本地推理引擎工作台：一个启动按钮把参数分成「启动前写死」与「启动后随请求可调」两组，引擎、权重的下载与体检也在同一面板里；另带一个不依赖 DSH、复制走就能双击运行的独立网页版。· TELA workbench for the sfumato-ai/tela engine: launch-time flags above the start button, per-request knobs below it, plus engine/weight install and an environment check. Also ships a self-contained standalone web build that runs without DSH.",
   "type": "module",
   "main": "./index.js",
   "icon": "./icon.svg",
@@ -20,10 +20,19 @@
     "lib/*.js",
     "locale/*.json",
     "docs/*.md",
+    "standalone/index.html",
+    "standalone/app.js",
+    "standalone/app.css",
+    "standalone/icon.svg",
+    "standalone/server.mjs",
+    "standalone/start.bat",
+    "standalone/lib/*.js",
     "README.md",
+    "README.en.md",
     "LICENSE",
     "tests/smoke.mjs",
-    "tests/layout.mjs"
+    "tests/layout.mjs",
+    "scripts/sync-standalone.mjs"
   ],
   "keywords": [
     "deepseek",
@@ -70,6 +79,9 @@
   "scripts": {
     "test": "node tests/smoke.mjs",
     "test:layout": "node tests/layout.mjs",
-    "test:all": "node tests/smoke.mjs && node tests/layout.mjs"
+    "test:all": "node tests/smoke.mjs && node tests/layout.mjs",
+    "sync:standalone": "node scripts/sync-standalone.mjs",
+    "check:standalone": "node scripts/sync-standalone.mjs --check",
+    "prepublishOnly": "node scripts/sync-standalone.mjs --check && node tests/smoke.mjs && node tests/layout.mjs"
   }
 }

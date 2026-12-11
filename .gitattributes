@@ -15,3 +15,9 @@ LICENSE text eol=lf
 *.jpg   binary
 *.ico   binary
 *.zip   binary
+
+# Command scripts must stay CRLF: cmd.exe is fine with LF for simple lines but
+# repairs multi-line blocks badly, and a checked-out copy has to be runnable as
+# delivered. These two are also the only files a Windows user double-clicks.
+*.bat   text eol=crlf
+*.cmd   text eol=crlf

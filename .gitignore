@@ -8,6 +8,10 @@ outputs/
 uploads/
 *.log
 
+# a portable node.exe dropped next to the standalone build (never committed:
+# it is a ~90 MB binary the user supplies, not a source file)
+standalone/runtime/
+
 # downloads in flight / partially fetched engine packs
 *.part
 *.zip

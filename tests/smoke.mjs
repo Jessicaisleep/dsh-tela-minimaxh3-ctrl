@@ -311,6 +311,49 @@ await checkAsync('index.js declares its identity and injection', async () => {
   assert.ok(mod.inject.includes('tools'), 'the host half never asks for the tools service');
 });
 
+/* ------------------------------------------------------- 4b. standalone build */
+
+await checkAsync('standalone/ is self-contained', async () => {
+  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const { dirname, join } = await import('node:path');
+  const here = dirname(fileURLToPath(import.meta.url));
+  const dir = join(here, '..', 'standalone');
+
+  // Every module server.mjs imports must exist inside the folder: a copy of this
+  // directory has to run on a machine where the plugin itself is not installed.
+  for (const name of ['schema', 'routes', 'store', 'runtime', 'probe', 'download', 'server']) {
+    assert.ok(statSync(join(dir, 'lib', `${name}.js`)).isFile(), `standalone/lib/${name}.js is missing`);
+  }
+  for (const name of ['server.mjs', 'index.html', 'app.js', 'app.css', 'start.bat', 'icon.svg']) {
+    assert.ok(statSync(join(dir, name)).isFile(), `standalone/${name} is missing`);
+  }
+
+  // No module inside standalone/ may reach out of the folder.
+  const files = [join(dir, 'server.mjs'), ...readdirSync(join(dir, 'lib')).map((n) => join(dir, 'lib', n))];
+  for (const file of files) {
+    const source = readFileSync(file, 'utf8');
+    const escape = [...source.matchAll(/from\s+['"](\.\.[^'"]*)['"]/g)].map((m) => m[1]);
+    assert.deepEqual(escape, [], `${file} imports outside standalone/: ${escape.join(', ')}`);
+  }
+
+  // start.bat must stay pure ASCII: cmd.exe mangles multi-byte text in batch
+  // files once the console codepage changes, and the file then fails to parse.
+  const bat = readFileSync(join(dir, 'start.bat'));
+  assert.equal(bat.filter((b) => b > 127).length, 0, 'start.bat contains non-ASCII bytes');
+
+  // The copies must be byte-identical to lib/: a fix in lib/routes.js that never
+  // reaches the web build is the one drift users would hit and never report.
+  const { MODULES } = await import('../scripts/sync-standalone.mjs');
+  const lib = join(here, '..', 'lib');
+  for (const name of MODULES) {
+    assert.ok(
+      readFileSync(join(lib, name)).equals(readFileSync(join(dir, 'lib', name))),
+      `standalone/lib/${name} differs from lib/${name} — run: node scripts/sync-standalone.mjs`,
+    );
+  }
+});
+
 /* ------------------------------------------------------- 5. client bundle */
 
 await checkAsync('client.js registers the main slot and both locales', async () => {

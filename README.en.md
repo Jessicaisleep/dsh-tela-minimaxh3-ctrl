@@ -166,6 +166,55 @@ Fill the prompt in ⑤ and reference material in ⑥ (one absolute path per line
 
 ---
 
+## Standalone web build (works without DSH)
+
+The whole panel also ships as a DSH-free build under `standalone/`. **That folder is self-contained** — on a
+machine with no DSH, copying just this one folder is enough:
+
+```
+standalone/
+  start.bat      double-click entry: finds node, serves the page, opens the browser
+  server.mjs     mounts the same route table onto a bare node:http server
+  index.html     page shell
+  app.js         all front-end logic (zero dependencies, no build step)
+  app.css        its own palette, no DSH theme variables
+  icon.svg       page icon
+  lib/           copies of the backend modules (schema / routes / store / runtime / probe / download / server)
+  runtime/       optional: drop a portable node.exe here to run without Node installed
+  data/          created on first start: settings, job history, outputs, upload cache
+```
+
+**To use it**: double-click `standalone\start.bat`. The browser opens `http://127.0.0.1:8770/`.
+That console window *is* the workbench — closing it shuts the workbench down (the engine is stopped first).
+
+Or run it by hand for more control:
+
+```
+node standalone/server.mjs                 # port 8770, opens the browser
+node standalone/server.mjs --port 8771     # different port
+node standalone/server.mjs --no-open       # do not open a browser
+node standalone/server.mjs --host 0.0.0.0  # expose to the LAN (loopback by default)
+node standalone/server.mjs --data-dir D:\tela-data
+```
+
+**Relation to the plugin build**: identical layout, sections, parameters and description text, because both
+read the same backend code (`standalone/lib/` is a copy of the plugin's `lib/`, updated together with it):
+
+- parameter catalogue → `lib/schema.js` (one schema drives both UIs, nothing is duplicated)
+- routes → `lib/routes.js` (`server.mjs` only mounts `mountTelaRoutes()` onto plain HTTP)
+- settings, jobs, engine process → `lib/store.js` / `lib/runtime.js`
+- page and API are same-origin, so no same-origin check is relaxed; a write with a mismatched `Origin` still 403s
+
+**Where its data goes**: the standalone build writes to `data\` inside its own folder and does **not** touch
+the DSH plugin's settings — so a folder you copied elsewhere can never fight with the plugin on this machine.
+Pass `--data-dir` to both if you do want them shared.
+
+**Requirement**: a node runtime. `start.bat` tries `runtime\node.exe` (portable, travels with the folder)
+first, then PATH, then the node bundled with DSH. If the first two are absent, drop any Node.js 18+ `node.exe`
+into `runtime\`. No Python, no npm packages, no build.
+
+---
+
 ## Agent tools (no browser needed)
 
 Every panel action is also a `tela_*` tool:
@@ -206,7 +255,7 @@ tela_env → tela_download_weights(ids=[...]) → tela_transfers → tela_start 
 | Engine binary | your `engineDir` (suggested: `D:\ComfyUI\tela-work\pack`) |
 | Weights | your `modelsDir`, plus the optional ComfyUI model root |
 
-`DSH_HOME` falls back to `%USERPROFILE%\.dsh` when unset.
+`DSH_HOME` falls back to `%USERPROFILE%\.dsh` when unset. The standalone build (`standalone/server.mjs`) shares this directory with the plugin by default; use `--data-dir` to point it elsewhere.
 
 ---
 
