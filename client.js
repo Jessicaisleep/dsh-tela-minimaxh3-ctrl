@@ -52,6 +52,7 @@ window.__ModuleLoader__.load({
         stepEnvBad: '必需项未通过',
         stepEnvOk: '必需项全部通过',
         weightsInline: '权重与模块',
+        weightsMoreHint: '这里只列「缺了就跑不起来」的必需项：基础 VAE / 文本编码器，加任意一个 DiT 主权重。加速 LoRA、INT8 参考版、FP16 VAE 这些可选增强不在此列——其余的权重全部见「权重」栏。',
         engineInline: '引擎本体',
         launchTitle: '② 启动前参数',
         launchHint: '这些是 tela serve 的命令行参数：进程启动的那一刻就写死了。改任何一项都要重新启动服务才会生效（面板会提示）。',
@@ -68,7 +69,7 @@ window.__ModuleLoader__.load({
         envRun: '重新体检',
         probe: '体检中…',
         weightsTitle: '权重下载',
-        weightsHint: '权重按需下载，断点续传。先确认「权重根目录」，下载会落到 <根目录>/<子目录>/<文件名>。',
+        weightsHint: '这里是完整清单：必需项 + 可选增强（加速 LoRA、INT8 参考版、FP16 VAE 等）。工作台只列必需项。权重按需下载，断点续传，落到 <根目录>/<子目录>/<文件名>。',
         modelsDir: '权重根目录',
         downloadMissing: '下载缺的必需项',
         downloadSelected: '下载选中项',
@@ -123,6 +124,7 @@ window.__ModuleLoader__.load({
         stepEnvBad: 'required checks failing',
         stepEnvOk: 'all required checks pass',
         weightsInline: 'Weights & modules',
+        weightsMoreHint: 'Only what must exist for Start to work is listed here: the base VAE / text encoder, plus any one DiT checkpoint. Optional extras — speed LoRAs, the INT8 reference checkpoint, the FP16 VAE — are not shown; the full manifest lives in the Weights tab.',
         engineInline: 'Engine binary',
         launchTitle: '② Before start',
         launchHint: 'These are `tela serve` CLI flags — frozen the moment the process starts. Any change needs a restart.',
@@ -132,7 +134,7 @@ window.__ModuleLoader__.load({
         starting: 'Starting… (loading weights into VRAM)',
         running: 'Running', stopped: 'Stopped',
         envTitle: 'Environment', envHint: 'Checks engine, GPU, runtimes and weights.', envRun: 'Re-check', probe: 'Checking…',
-        weightsTitle: 'Weights', weightsHint: 'Resumable downloads into <root>/<subdir>/<file>.', modelsDir: 'Models root',
+        weightsTitle: 'Weights', weightsHint: 'The full manifest: required items plus optional extras (speed LoRAs, the INT8 reference checkpoint, the FP16 VAE). The workbench lists the required ones only. Resumable downloads into <root>/<subdir>/<file>.', modelsDir: 'Models root',
         downloadMissing: 'Download required', downloadSelected: 'Download selected',
         outputsTitle: 'Outputs', outputsHint: 'Rendered files. Preview, open the folder, or delete.',
         logsTitle: 'Logs', logsHint: 'Tail of tela serve stdout/stderr — start failures explain themselves here.',
@@ -738,17 +740,25 @@ window.__ModuleLoader__.load({
                 placeholder: 'D:\\ComfyUI\\ComfyUI_ROB4501\\ComfyUI\\models', style: S.input,
               }),
               h('p', { style: S.desc }, '可选。第二个查找根目录（COMFYUI_MODELS）：ComfyUI 里已有的同一批权重不必再下一遍。')))),
+        h('p', { style: { ...S.desc, margin: '0 0 10px' } }, t('weightsMoreHint')),
         h(WeightTable, {
-          t, weights, busy: busy.download,
+          t, weights, busy: busy.download, requiredOnly: true,
           onDownload, onRefreshWeights: () => onProbe(),
         }),
         h(Transfers, { transfers }));
     }
 
-    /** The manifest table alone, so step ① and the Weights tab share one look. */
-    function WeightTable({ t, weights, busy, onDownload, onRefreshWeights }) {
+    /**
+     * The manifest table. Step ① renders it in `requiredOnly` mode: the
+     * workbench is about "can this machine run at all", so the optional LoRAs,
+     * the INT8 oracle and the FP16 VAE duplicate belong in the Weights tab,
+     * not here. The Weights tab renders the same table unfiltered, so the two
+     * views can never drift apart in wording or behaviour.
+     */
+    function WeightTable({ t, weights, busy, onDownload, onRefreshWeights, requiredOnly }) {
       const [picked, setPicked] = useState([]);
-      const items = weights?.weights ?? [];
+      const all = weights?.weights ?? [];
+      const items = requiredOnly ? all.filter((w) => w.required) : all;
       const missingRequired = missingRequiredOf(items);
       const toggle = (id) => setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
       return h('div', null,

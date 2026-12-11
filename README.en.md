@@ -91,7 +91,14 @@ Step ① → "Weights & modules":
 | Weight root | Download target; subdirectories `diffusion_models/text_encoders/vae/loras` are created as needed |
 | Reuse ComfyUI models | Optional second lookup root; existing files show up as present |
 
-The manifest has 12 entries; the `required` flag marks `base` (VAE / text encoder) and `dit` (main checkpoint, at least one). **Download missing** queues them serially with resume, falling back to `hf-mirror.com` when `huggingface.co` is unreachable.
+The manifest has 12 entries, shown in two places without repeating each other:
+
+| Where | What it lists |
+|---|---|
+| Step ① "Weights & modules" | **Required only**: `base` (VAE / text encoder) plus any one `dit` checkpoint — the minimum that can boot |
+| The **Weights** tab | **The full 12**: required items plus optional extras (speed LoRAs, the INT8 reference checkpoint, the FP16 VAE) |
+
+Under the step ① table it says the rest lives in the Weights tab. **Download missing** queues them serially with resume, falling back to `hf-mirror.com` when `huggingface.co` is unreachable. Both views are the same component — step ① filters by `required` — so their wording and behaviour cannot drift apart.
 
 Minimum viable set (~30 GB):
 

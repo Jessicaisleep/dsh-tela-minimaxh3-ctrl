@@ -94,7 +94,7 @@ The user's own words were "one part can only be adjusted before start and is fro
 
 | # | Component | Content |
 |---|---|---|
-| ① | `StepEnvironment` | check table + engine dir/install + weight root + reuse-ComfyUI-models + weight table + transfer progress |
+| ① | `StepEnvironment` | check table + engine dir/install + weight root + reuse-ComfyUI-models + **required-only** weight table (`requiredOnly`) + transfer progress |
 | ② | `LaunchSection` | pre-start parameters, grouped by `LAUNCH_GROUPS = ['网络','权重','资源','性能','输出']` |
 | ③ | `StartBar` | **the divider**: status badge, `baseUrl · pid`, uptime, port input, start/stop |
 | ④ | `RenderSection` | post-start parameters |
@@ -210,6 +210,8 @@ Each `WEIGHT_ITEMS` entry carries `id / repo / path / dir / sizeGb / role / labe
 | `oracle` | high-precision reference version (21 GB INT8) | ✗ only with VRAM to spare |
 
 **Pitfall (fixed)**: the `dit-*` entries live under `diffusion_models/`, so deciding required-ness by "does the directory equal `vae`/`text_encoders`/`diffusion_models`" would mark LoRAs as required too. The correct rule filters by `REQUIRED_ROLES`, and `tests/smoke.mjs` asserts this separately with the reason written down.
+
+**One manifest, two audiences (fixed)**: `WeightTable` takes a `requiredOnly` switch — step ① passes `requiredOnly: true` (only `base` + `dit`, the minimum that boots) while the Weights tab passes nothing (all 12, for people installing LoRAs or the oracle). Both views used to render the full manifest, putting the same table on screen twice; step ① now also prints "the rest lives in the Weights tab" underneath. `tests/layout.mjs` asserts that step ①'s table has `requiredOnly === true`, that optional extras never leak into it, and that step ① renders `weightsMoreHint`.
 
 ### 5.3 Mirror fallback
 

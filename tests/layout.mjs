@@ -157,3 +157,48 @@ assert.ok(
 
 console.log(`OK  tree nodes: ${(() => { let n = 0; walk(state, () => { n += 1; }); return n; })()}`);
 console.log('OK  panel root scrolls itself (height:100% + minHeight:0 + overflowY:auto)');
+
+/* ------------------------------- weight table: one manifest, two audiences */
+// 用户实测：工作台栏和权重栏各有一张一模一样的权重表，重复。
+// 现在的契约是：工作台只列「缺了跑不起来」的必需项（required:true），
+// 完整清单（含 LoRA / INT8 oracle / FP16 VAE 这些可选增强）只在「权重」栏。
+const fakeWeights = {
+  weights: [
+    { id: 'need-a', label: '必需项 A', required: true, present: false, dir: 'vae', path: 'vae/a.safetensors', sizeGb: 1 },
+    { id: 'need-b', label: '必需项 B', required: true, present: true, dir: 'vae', path: 'vae/b.safetensors', sizeGb: 1 },
+    { id: 'opt-c', label: '可选增强 C', required: false, present: false, dir: 'loras', path: 'loras/c.safetensors', sizeGb: 1 },
+  ],
+};
+
+const envTree = cards[0].type(cards[0].props);
+const workbenchTables = findComponents(envTree, 'WeightTable');
+assert.equal(workbenchTables.length, 1, 'the workbench renders exactly one weight table');
+assert.equal(
+  workbenchTables[0].props.requiredOnly, true,
+  'the workbench table must be filtered down to required items',
+);
+
+const requiredRows = workbenchTables[0].type({
+  t: (k) => k, weights: fakeWeights, busy: false, requiredOnly: true,
+  onDownload() {}, onRefreshWeights() {},
+});
+const requiredText = texts(requiredRows).join(' | ');
+assert.ok(requiredText.includes('必需项 A'), 'required item A is missing from the workbench table');
+assert.ok(requiredText.includes('必需项 B'), 'required item B is missing from the workbench table');
+assert.ok(!requiredText.includes('可选增强 C'), 'optional item leaked into the workbench table');
+
+// The same component, unfiltered, is what the Weights tab shows.
+const fullRows = workbenchTables[0].type({
+  t: (k) => k, weights: fakeWeights, busy: false,
+  onDownload() {}, onRefreshWeights() {},
+});
+const fullText = texts(fullRows).join(' | ');
+for (const label of ['必需项 A', '必需项 B', '可选增强 C']) {
+  assert.ok(fullText.includes(label), `${label} is missing from the full weight table`);
+}
+
+// The workbench must say where the rest lives.
+const envText = texts(envTree).join(' | ');
+assert.ok(envText.includes('weightsMoreHint'), 'the workbench never points at the Weights tab');
+
+console.log('OK  workbench weight table lists required items only; Weights tab lists the full manifest');

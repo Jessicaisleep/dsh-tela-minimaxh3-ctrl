@@ -94,7 +94,7 @@ ctx.effect(() => () => { rt.server.stop().catch(() => undefined); }, `${PLUGIN_I
 
 | 序 | 组件 | 内容 |
 |---|---|---|
-| ① | `StepEnvironment` | 体检表 + 引擎目录/安装 + 权重根目录 + 复用 ComfyUI 模型 + 权重清单表 + 传输进度 |
+| ① | `StepEnvironment` | 体检表 + 引擎目录/安装 + 权重根目录 + 复用 ComfyUI 模型 + **必需项**权重表（`requiredOnly`）+ 传输进度 |
 | ② | `LaunchSection` | 启动前参数，按 `LAUNCH_GROUPS = ['网络','权重','资源','性能','输出']` 分组 |
 | ③ | `StartBar` | **分隔条**：状态徽章、`baseUrl · pid`、运行时长、端口输入、启动/停止按钮 |
 | ④ | `RenderSection` | 启动后参数 |
@@ -210,6 +210,8 @@ env.PATH             = `<engineDir>\bin\ffmpeg;<engineDir>\bin;` + 原 PATH
 | `oracle` | 高精度参考版（21 GB INT8） | ✗ 显存富裕再装 |
 
 **坑（已修）**：`dit-*` 系列落在 `diffusion_models/` 目录下，如果按「目录名是否等于 `vae`/`text_encoders`/`diffusion_models`」来判断必需性，会把 LoRA 也当成必需。正确做法是按 `REQUIRED_ROLES` 过滤 role，`tests/smoke.mjs` 里对这条单独断言并写明了理由。
+
+**同一个清单，两处展示（已修）**：`WeightTable` 走一个 `requiredOnly` 开关——工作台 ① 段传 `requiredOnly: true`（只列 `base` + `dit`，「缺了跑不起来」的最小集），「权重」栏不传（完整 12 项给装 LoRA / oracle 的人）。这两处曾经各渲染一张全清单，同一页出现两张一模一样的表；现在 ① 段表下还有一句「其余权重见「权重」栏」。`tests/layout.mjs` 断言 ① 段的表必须 `requiredOnly === true`、可选增强不得漏进 ① 段、且 ① 段必须渲染 `weightsMoreHint`。
 
 ### 5.3 镜像回退
 
