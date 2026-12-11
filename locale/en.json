@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "TELA workbench",
+    "description": "Control panel for the MiniMax-H3 local inference engine (sfumato-ai/tela). The layout is built around one start button that splits the parameters in two: above it, the `tela serve` command-line flags (quantisation, VRAM budget, checkpoint, CUDA graphs — frozen the moment the process starts, a change means a restart); below it, the fields sent in each request's JSON (size, frames, steps, CFG, audio — the equivalent of a ComfyUI node's widgets, effective on the very next render). The same panel installs the engine, downloads weights with resume and an automatic mirror fallback, checks GPU/driver/VC++/ffmpeg/weights item by item, and previews results. Every action is also exposed as tela_* agent tools, so none of it needs a browser.",
+    "detail": "docs/DETAIL.md"
+  }
+}

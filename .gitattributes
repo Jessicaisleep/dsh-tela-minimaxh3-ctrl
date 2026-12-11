@@ -1,0 +1,17 @@
+# Normalise line endings: the repo is text, and CRLF churn makes every diff
+# look like a full-file rewrite on Windows.
+* text=auto eol=lf
+
+*.js    text eol=lf
+*.mjs   text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+*.svg   text eol=lf
+LICENSE text eol=lf
+
+# Binary/opaque assets keep their bytes untouched.
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.zip   binary

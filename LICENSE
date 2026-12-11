@@ -1,0 +1,48 @@
+MIT License
+
+Copyright (c) 2026 Jessicaisleep
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+ADDITIONAL NOTICE
+
+This plugin is a dashboard/launcher. It is NOT a redistribution of, and does
+not bundle, the following third-party works:
+
+1. sfumato-ai/tela (https://github.com/sfumato-ai/tela)
+   Licensed under the Business Source License 1.1, Licensor: ScrapeGraphAI Inc.
+   This is NOT the MIT license. Its Additional Use Grant limits free use to
+   personal non-commercial use, certified academic use, and organisations
+   whose total finances are below USD $1,000,000. Read the upstream LICENSE
+   before any commercial use. This plugin only downloads the official release
+   archive from GitHub at the user's request and invokes it; no engine code or
+   binary is included in this package.
+
+2. Model weights (MiniMax-H3 family, RelayVSR, SeedVR2, Qwen3-VL text encoders,
+   Pika H3 LoRAs and related files)
+   Each weight file remains under the license of the repository it is
+   published in (e.g. Comfy-Org/MiniMax-H3, sfumato-ai/MiniMax-H3-INT4,
+   ostris/ostris_h3_image_vae). This plugin only downloads from a manifest by
+   URL at the user's request; no weights are included in this package.
+
+3. MiniMax-H3 is a model by MiniMax. This plugin is not affiliated with,
+   endorsed by, or sponsored by MiniMax, ScrapeGraphAI Inc. or the tela
+   authors.

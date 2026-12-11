@@ -1,0 +1,143 @@
+/**
+ * Structural render smoke test (no React, no browser).
+ *
+ * The client half only depends on a handful of React entry points, so a tiny
+ * stand-in is enough to execute `Panel()` for real and inspect the element tree
+ * it produces. That is exactly what we need to verify the one thing a syntax
+ * check cannot: the six blocks appear in the user-mandated order, separated by
+ * the start button.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import assert from 'node:assert';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const src = readFileSync(join(here, '..', 'client.js'), 'utf8');
+
+/* ------------------------------------------------------------ react shim */
+
+const calls = [];
+let currentOwner = null;
+
+function createElement(type, props, ...children) {
+  return { type, props: props ?? {}, children: children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false) };
+}
+
+const React = {
+  createElement,
+  useState(init) { return [typeof init === 'function' ? init() : init, () => {}]; },
+  useEffect() {},
+  useCallback(fn) { return fn; },
+  useMemo(fn) { return fn(); },
+  useRef(v) { return { current: v }; },
+  Fragment: Symbol('Fragment'),
+};
+
+/* --------------------------------------------------- module loader shim */
+
+let factory = null;
+globalThis.window = {
+  __ModuleLoader__: { load({ factory: f }) { factory = f; } },
+};
+
+// Execute the client bundle in this realm; it registers its factory.
+new Function('window', src)(globalThis.window);
+assert.ok(factory, 'client registered a factory via window.__ModuleLoader__.load');
+
+const mod = factory((name) => {
+  if (name === 'react') return React;
+  throw new Error(`unexpected require(${name})`);
+});
+
+/* ----------------------------------------------------- fake host context */
+
+let renderMain = null;
+const ctx = {
+  effect(fn) { const off = fn(); return off; },
+  inject(_deps, cb) { cb({ layout: undefined }); },
+  locale: {
+    register() { return () => {}; },
+    bind() { return (k) => k; },
+  },
+  slots: {
+    inject(name, fn) { fn(); return () => {}; },
+    register(spec, render) {
+      if (spec.name === 'main') renderMain = render;
+      return () => {};
+    },
+  },
+};
+
+mod.apply(ctx);
+assert.ok(renderMain, 'main slot was registered');
+
+/* ------------------------------------------------ walk the element tree */
+
+function walk(node, visit, path = '') {
+  if (node === null || node === undefined) return;
+  if (Array.isArray(node)) { node.forEach((n, i) => walk(n, visit, `${path}[${i}]`)); return; }
+  if (typeof node !== 'object') return;
+  visit(node, path);
+  for (const [k, v] of Object.entries(node.props ?? {})) {
+    if (k === 'children') continue;
+    if (typeof v === 'function') calls.push(v);
+  }
+  walk(node.children, visit, path);
+}
+
+function texts(node, out = []) {
+  if (node === null || node === undefined) return out;
+  if (typeof node === 'string' || typeof node === 'number') { out.push(String(node)); return out; }
+  if (Array.isArray(node)) { node.forEach((n) => texts(n, out)); return out; }
+  texts(node.children, out);
+  return out;
+}
+
+function findComponents(node, name, out = []) {
+  if (node === null || node === undefined) return out;
+  if (Array.isArray(node)) { node.forEach((n) => findComponents(n, name, out)); return out; }
+  if (typeof node !== 'object') return out;
+  const n = typeof node.type === 'function' ? (node.type.name || '') : '';
+  if (n === name) out.push(node);
+  findComponents(node.children, name, out);
+  return out;
+}
+
+const tree = renderMain();
+assert.ok(tree, 'main render returned an element');
+
+/* The panel renders step ① last-registered, so render Panel's tree directly. */
+const Panel = tree.type;
+const state = Panel({ t: (k) => k });
+
+// Panel looked up the render tab by default; its children are the six blocks.
+const cards = findComponents(state, 'StepEnvironment');
+assert.equal(cards.length, 1, 'workbench must render StepEnvironment exactly once');
+
+const names = [];
+walk(state, (node) => {
+  const n = typeof node.type === 'function' ? (node.type.name || '') : '';
+  if (['StepEnvironment', 'LaunchSection', 'StartBar', 'RenderSection'].includes(n)) names.push(n);
+});
+
+assert.deepEqual(
+  names,
+  ['StepEnvironment', 'LaunchSection', 'StartBar', 'RenderSection'],
+  'order must be: environment -> before-start -> start button -> after-start',
+);
+
+// Prompt and references come after RenderSection, as their own blocks.
+const flat = texts(state).join(' | ');
+assert.ok(flat.includes('stepPrompt'), 'prompt block heading missing');
+assert.ok(flat.includes('stepRefs'), 'reference-media block heading missing');
+
+const promptIdx = flat.indexOf('stepPrompt');
+const refsIdx = flat.indexOf('stepRefs');
+const renderIdx = flat.indexOf('renderTitle');
+assert.ok(renderIdx >= 0 && renderIdx < promptIdx, 'render settings must precede the prompt block');
+assert.ok(promptIdx < refsIdx, 'prompt must precede reference media');
+
+console.log('OK  order: StepEnvironment > LaunchSection > StartBar > RenderSection > prompt > refs');
+console.log(`OK  components resolved: ${names.join(' > ')}`);
+console.log(`OK  tree nodes: ${(() => { let n = 0; walk(state, () => { n += 1; }); return n; })()}`);

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "TELA 工作台",
+    "description": "MiniMax-H3 本地推理引擎（sfumato-ai/tela）的中控面板。核心是一个启动按钮把参数分成两半：按钮上方是 tela serve 的命令行参数（量化、显存预算、主权重、CUDA Graph——进程一起来就写死，改要重启）；按钮下方是每次请求随 JSON 发出去的字段（分辨率、帧数、步数、CFG、音轨——相当于 ComfyUI 节点上的控件，改完直接下一次生成就用）。同一面板还管引擎下载安装、权重断点续传（HuggingFace 直连失败自动走镜像）、GPU/驱动/VC++/ffmpeg/权重的逐项体检、生成结果预览与输出目录管理。全部功能另有一套 tela_* 模型工具，不开浏览器也能用。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

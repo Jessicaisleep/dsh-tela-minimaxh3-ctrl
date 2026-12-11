@@ -1,0 +1,75 @@
+{
+  "name": "dsh-tela-minimaxh3-ctrl",
+  "version": "0.1.0",
+  "description": "MiniMax-H3 / tela 本地推理引擎工作台：一个启动按钮把参数分成「启动前写死」与「启动后随请求可调」两组，引擎、权重的下载与体检也在同一面板里。· TELA workbench for the sfumato-ai/tela engine: launch-time flags above the start button, per-request knobs below it, plus engine/weight install and an environment check.",
+  "type": "module",
+  "main": "./index.js",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "lib/*.js",
+    "locale/*.json",
+    "docs/*.md",
+    "README.md",
+    "LICENSE",
+    "tests/smoke.mjs",
+    "tests/layout.mjs"
+  ],
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "dsh-plugin",
+    "tela",
+    "minimax",
+    "minimax-h3",
+    "video-generation",
+    "cuda",
+    "comfyui"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jessicaisleep/dsh-tela-minimaxh3-ctrl.git"
+  },
+  "homepage": "https://github.com/Jessicaisleep/dsh-tela-minimaxh3-ctrl#readme",
+  "bugs": {
+    "url": "https://github.com/Jessicaisleep/dsh-tela-minimaxh3-ctrl/issues"
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.2-rc.2 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
+    }
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node tests/smoke.mjs",
+    "test:layout": "node tests/layout.mjs",
+    "test:all": "node tests/smoke.mjs && node tests/layout.mjs"
+  }
+}

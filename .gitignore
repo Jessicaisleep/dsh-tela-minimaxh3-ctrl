@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# runtime data produced by the plugin (settings, jobs, logs, renders, uploads)
+data/
+outputs/
+uploads/
+*.log
+
+# downloads in flight / partially fetched engine packs
+*.part
+*.zip
+models/
+engine/
+
+# editor / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+
+# test scratch output
+tests/**/*.actual.json
+tests/**/*.golden.tmp
