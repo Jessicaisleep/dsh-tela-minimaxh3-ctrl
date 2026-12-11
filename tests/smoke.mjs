@@ -354,6 +354,23 @@ await checkAsync('standalone/ is self-contained', async () => {
   }
 });
 
+/* ------------------------------------------------------- 4c. market tile */
+
+await checkAsync('assets/icon-180.png is a 180x180 PNG', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const { dirname, join } = await import('node:path');
+  const here = dirname(fileURLToPath(import.meta.url));
+  const png = readFileSync(join(here, '..', 'assets', 'icon-180.png'));
+
+  // The plugin market rejects vectors and wants a raster tile; PNG stores its
+  // dimensions as two big-endian uint32 at byte 16 (IHDR). Checked here because
+  // a regenerated icon is the one asset nothing else would notice.
+  assert.equal(png.subarray(1, 4).toString('latin1'), 'PNG', 'not a PNG file');
+  assert.equal(png.readUInt32BE(16), 180, 'icon width is not 180');
+  assert.equal(png.readUInt32BE(20), 180, 'icon height is not 180');
+});
+
 /* ------------------------------------------------------- 5. client bundle */
 
 await checkAsync('client.js registers the main slot and both locales', async () => {
