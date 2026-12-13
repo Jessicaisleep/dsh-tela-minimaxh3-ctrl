@@ -342,6 +342,37 @@ Chinese often renders as `??` in the terminal, which makes it look like the `edi
 
 The upstream README claims a Spark row cap of `197,632`, but `native/src/kernels/attn/phases.h` has `k_spark_max_tiles = 65535` → the real cap is 4,194,240 rows (commit `577074c` raised it; the README did not follow). The panel's `spark` description states the **code** fact, not the README.
 
+### 9.6 DSH 0.3.0 changed the tool `output` contract, and all 14 tools disappear silently
+
+On 0.2.x a tool's `output` was a bare JSON Schema:
+
+```js
+const OUTPUT = { type: 'object', properties: { ok: { type: 'boolean' } } };
+```
+
+Since 0.3.0 it must be `{ schema, render, presentationMeta? }`. A bare schema throws inside
+`tools.register()`: `tool "tela_env" must declare output { schema, render, presentationMeta? }` — and
+`mountTelaTools`'s `reg()` is `try { ... } catch (error) { console.warn(...) }`. **The throw is swallowed by
+our own catch: one warn line in the console and every `tela_*` tool is gone** while the panel still renders.
+The symptom is maximally misleading: `node tests/smoke.mjs` stays green (it imports modules, it never
+registers tools) and the only visible effect is "the model suddenly cannot use the tela tools".
+
+The fix:
+
+```js
+const OUTPUT_SCHEMA = { type: 'object', properties: { ok: {...}, error: {...} }, additionalProperties: true };
+function renderResult(_args, value) {
+  return [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }];
+}
+const OUTPUT = { schema: OUTPUT_SCHEMA, render: renderResult };
+```
+
+**The lesson matters more than the fix**: the trap was not that the API changed, it was that registration
+failed inside a swallowed catch while the suite stayed green. `smoke.mjs` now mounts the real tool set against
+a fake `ctx`, collects every def passed to `register()`, and asserts `output.schema` is an object,
+`output.render` is a function, and the count is 14. The assertion was verified to go red on the old shape
+before being kept.
+
 ---
 
 ## 10. Tests
@@ -349,7 +380,7 @@ The upstream README claims a Spark row cap of `197,632`, but `native/src/kernels
 Three layers, none needing DSH, the engine, or a GPU:
 
 ```bash
-node tests/smoke.mjs     # 27 checks: catalogue / argv / body / settings merge / standalone imports / identity
+node tests/smoke.mjs     # 38 checks: catalogue / argv / body / settings merge / standalone imports / identity / tool output contract
 node tests/layout.mjs    # six-block order + element tree
 npm run test:all         # both
 ```

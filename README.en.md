@@ -43,7 +43,7 @@ tela is a **single binary with no workflow layer**: one HTTP server, every param
 | OS | Windows + VC++ 2015-2022 x64 runtime (`vcruntime140` / `msvcp140`) |
 | Optional | If you already run a ComfyUI pack, point "Reuse ComfyUI models" at its `models` directory — the same weight files do not need downloading twice |
 
-DSH: `>=0.2.2-rc.2 <0.3.0`. Node `>=22`. The plugin has **zero third-party dependencies** — `node:` builtins only.
+DSH: `>=0.2.2-rc.2 <0.4.0-0` (verified on both the 0.2 and 0.3 lines). Node `>=22`. The plugin has **zero third-party dependencies** — `node:` builtins only.
 
 ---
 
@@ -272,7 +272,7 @@ tela_env → tela_download_weights(ids=[...]) → tela_transfers → tela_start 
 ## Tests
 
 ```bash
-node tests/smoke.mjs     # 27 checks: catalogue / argv / body / settings merge / standalone imports
+node tests/smoke.mjs     # 38 checks: catalogue / argv / body / settings merge / standalone imports / tool output contract
 node tests/layout.mjs    # six-block order + element tree
 npm run test:all         # both
 ```

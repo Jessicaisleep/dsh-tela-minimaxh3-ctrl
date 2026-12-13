@@ -373,6 +373,44 @@ await checkAsync('assets/icon-180.png is a 180x180 PNG', async () => {
 
 /* ------------------------------------------------------- 5. client bundle */
 
+/* ------------------------------------------------- 4d. tool output contract */
+
+await checkAsync('every mounted tool declares output { schema, render }', async () => {
+  const { mountTelaTools } = await import('../lib/tools.js');
+
+  // Registration is the one layer where a mistake is invisible: DSH rejects a
+  // tool whose `output` is a bare JSON Schema, the throw is swallowed by the
+  // plugin's own try/catch, and all 14 tools simply never appear in a session.
+  // That is exactly what happened on 0.3.0 — the parameter catalogue and the
+  // execute() bodies were fine, nobody could see them.
+  const registered = [];
+  const ctx = {
+    tools: { register: (def) => { registered.push(def); return () => {}; } },
+    effect: (fn) => fn(),
+  };
+  mountTelaTools(ctx, { ready: Promise.resolve() });
+
+  assert.equal(registered.length, 14, `expected 14 tools, got ${registered.length}`);
+
+  for (const def of registered) {
+    assert.ok(def.name?.startsWith('tela_'), `bad tool name: ${def.name}`);
+    assert.ok(def.output, `${def.name} declares no output`);
+    assert.equal(typeof def.output.schema, 'object', `${def.name}: output.schema is not an object`);
+    assert.equal(typeof def.output.render, 'function', `${def.name}: output.render is not a function`);
+    assert.equal(typeof def.execute, 'function', `${def.name}: execute is not a function`);
+  }
+
+  // render turns the return value into the text block the model reads; an
+  // object must arrive as readable JSON, not "[object Object]".
+  const first = registered[0];
+  const blocks = first.output.render({}, { ok: true, nested: { a: 1 } });
+  assert.ok(Array.isArray(blocks) && blocks.length > 0, `${first.name}: render returned no blocks`);
+  assert.equal(blocks[0].type, 'text', `${first.name}: render block is not text`);
+  assert.ok(blocks[0].text.includes('"nested"'), `${first.name}: render lost the object body`);
+});
+
+/* ------------------------------------------------------- 5. client bundle */
+
 await checkAsync('client.js registers the main slot and both locales', async () => {
   const { readFileSync } = await import('node:fs');
   const { fileURLToPath } = await import('node:url');

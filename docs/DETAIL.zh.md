@@ -342,6 +342,34 @@ const args = ['serve', ...launchArgs(cfg.launch ?? {})];
 
 上游 README 写 Spark 行数上限 `197,632`，但 `native/src/kernels/attn/phases.h` 里 `k_spark_max_tiles = 65535` → 实际上限 4,194,240 行（commit `577074c` 抬高了但 README 没跟上）。面板里 `spark` 的描述按**代码事实**写，不照抄 README。
 
+### 9.6 DSH 0.3.0 改了工具 `output` 契约，14 个工具会静默消失
+
+0.2.x 里工具的 `output` 就是一份裸 JSON Schema：
+
+```js
+const OUTPUT = { type: 'object', properties: { ok: { type: 'boolean' } } };
+```
+
+0.3.0 起必须是 `{ schema, render, presentationMeta? }`。裸 Schema 会在 `tools.register()` 里抛
+`tool "tela_env" must declare output { schema, render, presentationMeta? }`，而 `mountTelaTools` 的 `reg()` 是
+`try { ... } catch (error) { console.warn(...) }`——**抛错被自己吞掉，控制台只有一行 warn，面板和 `tela_*` 工具全都不见了**。
+症状极具误导性：`node tests/smoke.mjs` 全绿（它只 import 模块、不注册工具），面板照常渲染，只有「模型突然用不了 tela 工具」。
+
+改法：
+
+```js
+const OUTPUT_SCHEMA = { type: 'object', properties: { ok: {...}, error: {...} }, additionalProperties: true };
+function renderResult(_args, value) {
+  return [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }];
+}
+const OUTPUT = { schema: OUTPUT_SCHEMA, render: renderResult };
+```
+
+**教训（比改法更重要）**：真正的坑不是 API 变了，是「注册失败被 catch 吞了，测试却照样绿」。所以
+`smoke.mjs` 加了一条断言：用假 ctx 跑一遍 `mountTelaTools`，收集所有 `register()` 的 def，逐个检查
+`output.schema` 是对象、`output.render` 是函数、总数等于 14。这条断言在旧写法上必然失败（已实测验证过它确实会红），
+这才算把回归钉住了。
+
 ---
 
 ## 10. 测试
@@ -349,7 +377,7 @@ const args = ['serve', ...launchArgs(cfg.launch ?? {})];
 三层，全部不需要 DSH、不需要引擎、不需要 GPU：
 
 ```bash
-node tests/smoke.mjs     # 27 项：参数清单 / argv / body / 设置合并 / 模块独立 import / 身份声明
+node tests/smoke.mjs     # 37 项：参数清单 / argv / body / 设置合并 / 模块独立 import / 身份声明 / 工具输出契约
 node tests/layout.mjs    # 六段式顺序 + 元素树
 npm run test:all         # 两者串跑
 ```

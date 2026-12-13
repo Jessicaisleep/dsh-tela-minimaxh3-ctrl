@@ -43,7 +43,7 @@ tela 是**单二进制、无 workflow 层**的引擎：一个 HTTP 服务，参�
 | 系统 | Windows + VC++ 2015-2022 x64 运行库（`vcruntime140` / `msvcp140`） |
 | 可选 | 已有 ComfyUI 整合包的话，把 `ComfyUI\models` 填进「复用 ComfyUI 模型」，同批权重不必再下一遍 |
 
-DSH 版本：`>=0.2.2-rc.2 <0.3.0`。Node `>=22`（插件零第三方依赖，只用 `node:` 内置模块）。
+DSH 版本：`>=0.2.2-rc.2 <0.4.0-0`（0.2 与 0.3 两条线都跑过）。Node `>=22`（插件零第三方依赖，只用 `node:` 内置模块）。
 
 ---
 
@@ -266,7 +266,7 @@ tela_env → tela_download_weights(ids=[...]) → tela_transfers → tela_start 
 ## 测试
 
 ```bash
-node tests/smoke.mjs     # 27 项：参数清单 / argv / body / 设置合并 / 模块独立 import
+node tests/smoke.mjs     # 37 项：参数清单 / argv / body / 设置合并 / 模块独立 import / 工具输出契约
 node tests/layout.mjs    # 六段式顺序 + 元素树
 npm run test:all         # 两者串跑
 ```
